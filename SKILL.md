@@ -1,6 +1,6 @@
 ---
 name: dsh-session-attachment-repair
-description: 修复 DSH（DeepSeek Harness）本地会话"能打开、也能看到历史，但每次发消息都失败"的问题——当失败只是兜底文案（如 DeepSeek API stream from … failed），或换模型通道后提示 Attachment object is missing. / File attachment object is missing. 时使用。流程为：先确认会话历史引用的图片或文件附件对象是否真的从本地附件库丢失，再备份会话日志、把悬空附件引用替换成文本占位、逐节点校验，最后要求重启宿主服务端后复验。也用于同一安装下批量排查受影响的会话。不用于网络中断、鉴权失败、余额或限流、上下文超长、模型配置错误——这些有各自的错误码，不要按本流程改写会话文件。
+description: 修复 DSH（DeepSeek Harness）本地会话"能打开、也能看到历史，但每次发消息都失败"的问题——当失败只是兜底文案（如 DeepSeek API stream from … failed），或换模型通道后提示 Attachment object is missing. / File attachment object is missing. 时使用。流程为：先确认会话历史引用的图片或文件附件对象是否真的从本地附件库丢失，再备份会话日志、把悬空附件引用替换成占位（图片换成内置占位图、文件换成文本占位，保证 image/offload 下标不变）、逐节点校验，最后要求重启宿主服务端后复验。也用于同一安装下批量排查受影响的会话。不用于网络中断、鉴权失败、余额或限流、上下文超长、模型配置错误——这些有各自的错误码，不要按本流程改写会话文件。
 ---
 
 # 会话附件缺失修复
@@ -14,7 +14,7 @@ description: 修复 DSH（DeepSeek Harness）本地会话"能打开、也能看�
 
 ## 前提
 
-- 宿主是本机 DSH 安装：会话以追加式 `session.v3.jsonl.zstd` 保存，附件内容寻址存在 `attachments/v1`。
+- 宿主是本机 DSH 安装：会话以追加式 `session.v<N>.jsonl.zstd` 保存（版本号随宿主升级变化，脚本自动取目录里最大的 N），附件内容寻址存在 `attachments/v1`。
 - 运行时需要 Node.js ≥ 22.15（脚本用 `zlib` 的 zstd 同步编解码）。不需要 Python，也不需要额外依赖。
 - 全部操作在本机完成，不联网、不调用模型。
 
@@ -42,7 +42,7 @@ node scripts/repair_session.mjs repair --session <会话 id 或目录>
 
 ### 3. 备份并写入
 
-向用户说明后再执行（改动不可逆，附件在界面里会变成一行占位说明，图片内容本身找不回来）：
+向用户说明后再执行（改动不可逆，图片会变成占位图、文件附件变成一行说明，图片内容本身找不回来）：
 
 ```text
 node scripts/repair_session.mjs repair --session <会话 id 或目录> --apply

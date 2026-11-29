@@ -18,7 +18,7 @@
 
 ```text
 <DSH_HOME>/
-  sessions/<工作区目录名>/<会话 id>/session.v3.jsonl.zstd   # 追加式会话日志
+  sessions/<工作区目录名>/<会话 id>/session.v<N>.jsonl.zstd   # 追加式会话日志（版本号随宿主升级变化）
   attachments/v1/
     objects/<前两位>/<sha256>        # 图片对象（内容寻址）
     file-objects/<前两位>/<sha256>   # 文件附件对象
